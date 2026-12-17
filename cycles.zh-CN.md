@@ -2,7 +2,7 @@
 
 2026 年 12 月 17 日 · OpenAI Codex 生成的候选证明，待独立审阅
 
-[English](cycles.md) · [项目首页](README.md)
+[English](cycles.md) · [项目首页](README.md) · [Lean 验证范围、证明差异与复现](lean/README.md)
 
 ## 1. 问题与结论
 

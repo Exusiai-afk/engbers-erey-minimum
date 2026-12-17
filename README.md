@@ -2,9 +2,11 @@
 
 **Extremal means of maximal matchings in tricyclic graphs**
 
-[中文证明](cycles.zh-CN.md) · [English proof](cycles.md) · [穷举程序](tricyclic.mjs) · [独立核验](recheck.mjs)
+[中文证明](cycles.zh-CN.md) · [English proof](cycles.md) · [Lean 4 验证](lean/README.md) · [穷举程序](tricyclic.mjs) · [独立核验](recheck.mjs)
 
 2026-12-17 · OpenAI Codex 生成的研究笔记 · 候选证明，尚未经过同行评审
+
+**形式化验证进度**　[总定理 `tri_extrema`](lean/Extrema/Values.lean) 覆盖所有 $n\ge4$ 的最小值、最大值及两端的可达性。8 阶和 10 阶的上界计算使用 Lean 的 `native_decide`，额外信任编译器。偶数阶最大值图的完整结构分类仍待形式化。详见[验证范围与复现方法](lean/README.md)。
 
 ## 问题
 
@@ -37,13 +39,15 @@ $$
 
 ## Research scope
 
+The [Lean 4 development](lean/README.md) proves every numerical entry of Theorem 1, including attainment. The upper bounds for orders 8 and 10 use compiled Boolean evaluation. The full structural classification of even maximizers remains outside the formalization.
+
 For connected simple graphs with cycle rank three, the [note](cycles.md) gives the minimum and maximum of the uniform mean size of a maximal matching at every feasible order. It identifies the minimizers and even-order maximizers and gives a recognition criterion for odd-order maximizers.
 
 At arbitrary rank $k\ge2$ it also gives the minimum for $n\ge k+2$, the maximum for odd $n\ge k+2$, and the maximum for even $n\ge4k$. The full higher-rank problem beyond these ranges remains open here.
 
 The starting point is [Engbers and Erey (2023)](https://doi.org/10.1016/j.dam.2023.08.022). See Question 2 in Kai Zhang's papers on the [bicyclic minimum](https://arxiv.org/pdf/2604.28033#page=2) and the [bicyclic maximum](https://arxiv.org/pdf/2608.06818#page=2). The upper-bound argument builds on the latter paper's matching switches. A search of research papers and public repositories on 17 December 2026 did not locate an earlier complete tricyclic answer. This is an AI-generated proposed proof. Priority and correctness await independent assessment.
 
-## Reproduction / 复现
+## Reproduction of the independent searches / 复现独立计算
 
 Use Node.js 24.14.0, the version tested here. No packages or network access are needed.
 
