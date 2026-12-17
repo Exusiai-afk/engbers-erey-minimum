@@ -6,7 +6,7 @@
 
 2026-12-17 · OpenAI Codex 生成的研究笔记 · 候选证明，尚未经过同行评审
 
-**形式化验证进度**　[总定理 `tri_extrema`](lean/Extrema/Values.lean) 覆盖所有 $n\ge4$ 的最小值、最大值及两端的可达性。8 阶和 10 阶的上界计算使用 Lean 的 `native_decide`，额外信任编译器。偶数阶最大值图的完整结构分类仍待形式化。详见[验证范围与复现方法](lean/README.md)。
+**Lean 4 验证**　[极值定理](lean/Extrema/Values.lean)覆盖所有 $n\ge4$ 的最小值、最大值及两端的可达性。[偶数阶分类定理](lean/Extrema/Classification.lean)给出了所有最大值图，允许顶点重新编号。8 阶和 10 阶的上界与唯一性计算使用 `native_decide`，额外信任 Lean 编译器。详见[验证范围与复现方法](lean/README.md)。
 
 ## 问题
 
@@ -35,11 +35,13 @@ $$
 
 例如，12 个顶点时，把三个互不相交的正方形放在一起。从第一个正方形的同一个顶点出发，分别连一条边到另两个正方形。这个图有 8 个大小为 6 的极大匹配，另有 16 个大小为 5 的极大匹配，平均为 $16/3$，达到最大值。
 
+**哪些偶数阶图能达到最大值？** 4、6、8、10、12 阶各有一种，具体边集见[第 6 节](cycles.zh-CN.md)和上面的 12 阶例子。偶数 $n=2t\ge14$ 时恰有两种。先取三个四边形和 $t-6$ 条单边，各块互不相交。选一个顶点，从它向每个其他块各连一条边。这个顶点可以选在四边形上，也可以选在单边上。两种图的最大度分别为 $t-2$ 和 $t-3$。
+
 [证明](cycles.zh-CN.md)还给出更高圈秩下的若干精确结果与取等条件。主要技巧是把完美匹配中的边收缩成点，分析短圈如何导致同一匹配被重复计数。一般公式依靠数学证明，小偶数阶的最大值依靠有限穷举。
 
 ## Research scope
 
-The [Lean 4 development](lean/README.md) proves every numerical entry of Theorem 1, including attainment. The upper bounds for orders 8 and 10 use compiled Boolean evaluation. The full structural classification of even maximizers remains outside the formalization.
+The [Lean 4 development](lean/README.md) proves every numerical entry of Theorem 1, including attainment, and [classifies all even-order tricyclic maximizers up to isomorphism](lean/Extrema/Classification.lean). There is one type at each even order from 4 through 12 and exactly two at each larger even order. The upper bounds and uniqueness proofs at orders 8 and 10 use compiled Boolean evaluation.
 
 For connected simple graphs with cycle rank three, the [note](cycles.md) gives the minimum and maximum of the uniform mean size of a maximal matching at every feasible order. It identifies the minimizers and even-order maximizers and gives a recognition criterion for odd-order maximizers.
 

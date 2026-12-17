@@ -31,14 +31,15 @@ def edges (n : Nat) : List Nat :=
   (List.range n).flatMap fun j => (List.range j).map fun i => bitPair i j
 
 /-- Try each subset only once, in list order. -/
-def checkExtra (p q : Nat) : Nat → List Nat → List Nat → Bool
-  | 0, _, g => test p q g
+def extras (accept : List Nat → Bool) : Nat → List Nat → List Nat → Bool
+  | 0, _, g => accept g
   | _+1, [], _ => true
-  | d+1, e :: l, g => checkExtra p q d l (e :: g) && checkExtra p q (d+1) l g
+  | d+1, e :: l, g => extras accept d l (e :: g) && extras accept (d+1) l g
 
-def checkTree (t p q : Nat) (g : List Nat) :=
-  checkExtra p q 3 ((edges (2*t)).filter fun e => !g.contains e) g
+def allPass (t : Nat) (accept : List Nat → Bool) : Bool :=
+  (trees t).all fun g =>
+    extras accept 3 ((edges (2*t)).filter fun e => !g.contains e) g
 
-def check (t p q : Nat) : Bool := (trees t).all (checkTree t p q)
+def check (t p q : Nat) : Bool := allPass t (test p q)
 
 end Extrema.Small

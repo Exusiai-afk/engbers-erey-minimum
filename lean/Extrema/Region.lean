@@ -30,11 +30,12 @@ theorem frontier_nonempty (hs : Simple G) (hc : Connected G) (hp : Full G P)
 def Good (G : Graph V) (t : ℕ) (P S : Graph V) : Prop :=
   2 * (S.card : ℚ) ≤ score G t P S + 2
 
-theorem Boundary.grow {x a y b : V} (c : Boundary G P S x a y b)
+def Rich (G : Graph V) (t : ℕ) (P : Graph V) (δ : ℚ) (S : Graph V) : Prop :=
+  2 * (S.card : ℚ) ≤ score G t P S + δ
+
+theorem Boundary.pay {x a y b : V} (c : Boundary G P S x a y b)
     (hn : (verts G).card = 2*t) (pl : P ∈ level G t)
-    (small : ∀ f ∈ frontier G P S, wt G t P {x,y} ≤ wt G t P f)
-    (good : Good G t P S) :
-    ∃ T ⊆ P, S.card < T.card ∧ Good G t P T := by
+    : 1 ≤ (((fan G P S {y,b}).card : ℚ)+1)*wt G t P {x,y} := by
   let B : Finset V := {y,b}
   let D := fan G P S B
   let w := wt G t P {x,y}
@@ -50,13 +51,23 @@ theorem Boundary.grow {x a y b : V} (c : Boundary G P S x a y b)
     have := c.facts.2.1
     have := (mem_level.mp pl).2
     omega
-  have pay : 1 ≤ ((D.card : ℚ)+1)*w := by
-    let r := (pre G t (flipEdge P {x,y})).card
-    have hr : 0 < r := card_pos.mpr ⟨_,mem_filter.mpr ⟨mt,rfl⟩⟩
-    have bound : (r : ℚ) ≤ D.card + 1 := by exact_mod_cast c.multiplicity hn
-    have we : w = 1/(r : ℚ) := if_pos mt
-    rw [we,← mul_div_assoc,mul_one]
-    exact (le_div_iff₀ (by exact_mod_cast hr : (0 : ℚ) < r)).mpr (by simpa using bound)
+  let r := (pre G t (flipEdge P {x,y})).card
+  have hr : 0 < r := card_pos.mpr ⟨_,mem_filter.mpr ⟨mt,rfl⟩⟩
+  have bound : (r : ℚ) ≤ D.card + 1 := by exact_mod_cast c.multiplicity hn
+  have we : w = 1/(r : ℚ) := if_pos mt
+  change 1 ≤ ((D.card : ℚ)+1)*w
+  rw [we,← mul_div_assoc,mul_one]
+  exact (le_div_iff₀ (by exact_mod_cast hr : (0 : ℚ) < r)).mpr (by simpa using bound)
+
+theorem Boundary.grow {x a y b : V} (c : Boundary G P S x a y b)
+    (hn : (verts G).card = 2*t) (pl : P ∈ level G t)
+    (small : ∀ f ∈ frontier G P S, wt G t P {x,y} ≤ wt G t P f)
+    {δ : ℚ} (good : Rich G t P δ S) :
+    ∃ T ⊆ P, S.card < T.card ∧ Rich G t P δ T := by
+  let B : Finset V := {y,b}
+  let D := fan G P S B
+  let w := wt G t P {x,y}
+  have pay : 1 ≤ ((D.card : ℚ)+1)*w := c.pay hn pl
   have ds : D ⊆ P := fun _ h => (mem_sdiff.mp (mem_filter.mp h).1).1
   have dis : Disjoint D (insert B S) := by
     apply disjoint_left.mpr
@@ -69,32 +80,24 @@ theorem Boundary.grow {x a y b : V} (c : Boundary G P S x a y b)
   have first := gain_one (t := t) c.full c.sub c.right c.out
     (link_in c.edge c.xS (by simp))
   have rest := fan_gain c.full c.sub c.right c.out small (Subset.refl D)
-  unfold Good at *
+  unfold Rich at *
   rw [card]
   push_cast
   change score G t P S + (1 + w) ≤ score G t P (insert B S) at first
   change score G t P (insert B S) + D.card * (2+w) ≤ score G t P (D ∪ insert B S) at rest
   linarith
 
-/-- The weighted sum is proved by growing a region of contracted vertices,
-without constructing a quotient multigraph or choosing a spanning tree. -/
-theorem whole_good (hs : Simple G) (hc : Connected G) (hn : (verts G).card = 2*t)
-    (ht : 0 < t) (pl : P ∈ level G t) : Good G t P P := by
+theorem propagate (hs : Simple G) (hc : Connected G) (hn : (verts G).card = 2*t)
+    (pl : P ∈ level G t) {δ : ℚ} {R : Graph V} (rs : R ⊆ P) (rn : R.Nonempty)
+    (start : Rich G t P δ R) : Rich G t P δ P := by
   classical
   have hp := full_of_level hs hn pl
-  obtain ⟨A,hA⟩ := card_pos.mp (show 0 < P.card by rw [(mem_level.mp pl).2];assumption)
-  let regions := P.powerset.filter (Good G t P)
-  have base : {A} ∈ regions := by
-    refine mem_filter.mpr ⟨mem_powerset.mpr (singleton_subset_iff.mpr hA),?_⟩
-    have nonneg : 0 ≤ score G t P {A} :=
-      sum_nonneg fun _ _ => add_nonneg (by decide) wt_nonneg
-    unfold Good
-    rw [card_singleton,Nat.cast_one]
-    linarith
+  let regions := P.powerset.filter (Rich G t P δ)
+  have base : R ∈ regions := mem_filter.mpr ⟨mem_powerset.mpr rs,start⟩
   obtain ⟨S,hS,best⟩ := exists_max_image regions Finset.card ⟨_,base⟩
   obtain ⟨sp,good⟩ := mem_filter.mp hS
   have sub := mem_powerset.mp sp
-  have ne := card_pos.mp (lt_of_lt_of_le (by simp : 0 < ({A} : Graph V).card) (best _ base))
+  have ne := card_pos.mp (lt_of_lt_of_le (card_pos.mpr rn) (best _ base))
   by_cases eq : S = P
   · exact eq ▸ good
   have narrow : Narrow G P S := by
@@ -103,7 +106,7 @@ theorem whole_good (hs : Simple G) (hc : Connected G) (hn : (verts G).card = 2*t
     have step := gain_two (t := t) hp sub hb out he hf diff
     have larger : insert B S ∈ regions := by
       refine mem_filter.mpr ⟨mem_powerset.mpr (insert_subset hb sub),?_⟩
-      unfold Good at *
+      unfold Rich at *
       rw [card_insert_of_notMem out, Nat.cast_add,Nat.cast_one]
       linarith [show 0 ≤ wt G t P e from wt_nonneg]
     have := best _ larger
@@ -120,5 +123,17 @@ theorem whole_good (hs : Simple G) (hc : Connected G) (hn : (verts G).card = 2*t
   have cut : Boundary G P S x a y b := ⟨hs,hp,sub,cS,bp,out,eg,narrow⟩
   obtain ⟨T,ts,lt,tg⟩ := cut.grow hn pl small good
   exact (not_lt.mpr (best T (mem_filter.mpr ⟨mem_powerset.mpr ts,tg⟩)) lt).elim
+
+/-- The weighted sum is proved by growing a region of contracted vertices,
+without constructing a quotient multigraph or choosing a spanning tree. -/
+theorem whole_good (hs : Simple G) (hc : Connected G) (hn : (verts G).card = 2*t)
+    (ht : 0 < t) (pl : P ∈ level G t) : Good G t P P := by
+  obtain ⟨A,hA⟩ := card_pos.mp (show 0 < P.card by rw [(mem_level.mp pl).2];assumption)
+  apply propagate hs hc hn pl (δ := 2) (singleton_subset_iff.mpr hA) (singleton_nonempty _)
+  have nonneg : 0 ≤ score G t P {A} :=
+    sum_nonneg fun _ _ => add_nonneg (by decide) wt_nonneg
+  unfold Rich
+  rw [card_singleton,Nat.cast_one]
+  linarith
 
 end Extrema

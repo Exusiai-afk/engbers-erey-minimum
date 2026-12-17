@@ -1,6 +1,6 @@
 # Lean 4 verification of the tricyclic extrema
 
-[中文说明](#中文说明) · [Research note](../cycles.md) · [Main theorem](Extrema/Values.lean) · [Axiom audit](Audit.lean)
+[中文说明](#中文说明) · [Research note](../cycles.md) · [Extremal values](Extrema/Values.lean) · [Even maximizers](Extrema/Classification.lean) · [Axiom audit](Audit.lean)
 
 ## What is proved
 
@@ -19,6 +19,20 @@ Read [Basic.lean](Extrema/Basic.lean) and [Tricyclic.lean](Extrema/Tricyclic.lea
 
 `maximal_iff` proves that blocking every edge is equivalent to inclusion-maximality of a matching. `family` counts each such matching once, `family_pos` proves its cardinality is positive, and `mean` is the rational sum of sizes divided by this cardinality.
 
+### All even maximizers up to isomorphism
+
+[Extrema.tri_even_best](Extrema/Classification.lean) proves that a tricyclic graph $G$ on $2t$ vertices, $t\ge2$, has mean at least that of **every** tricyclic graph of that order if and only if `EvenShape G t` holds. The comparison ranges over arbitrary vertex labels. The companion theorem `tri_even_classification` uses equality with the numerical maximum.
+
+[CopyOf G H](Extrema/Rename.lean) asks for a map on labels, injective on the vertices of $H$, whose image of the entire edge set of $H$ equals the edge set of $G$. Taking the union of endpoints proves surjectivity on vertices. The same file proves invariance of the mean under relabelling.
+
+| Order | Number of types | Canonical models |
+|---|---:|---|
+| 4, 6, 8, 10 | 1 each | [four, six, eight, ten](Extrema/Bases.lean), respectively |
+| 12 | 1 | [twelve](Extrema/Bases.lean) |
+| Even $2t\ge14$ | 2 | [twelve](Extrema/Bases.lean) with $t-6$ arms, [fourteen](Extrema/Second.lean) with $t-7$ arms |
+
+An arm adds two fresh vertices and a path of length two from vertex 0. Equivalently, start with three disjoint squares and $t-6$ disjoint single edges. For $t\ge6$, choose one vertex on a square or, if available, on a single edge. Join it to one vertex in every other piece. [models_distinct](Extrema/Distinct.lean) separates the two types for $t\ge7$ by degree. The square-centred graph has a vertex of degree $t-2$, whereas every vertex of the other graph has degree at most $t-3$.
+
 ### Further checked statements
 
 * [Minimum.lean](Extrema/Minimum.lean) proves the lower bound for all ranks $k\ge2$ and gives witnesses when $n\ge k+2$. For $k=3$ and $n\ge5$, `tri_min` identifies equality with `Book G`. Two adjacent centres cover every edge and their neighbourhoods outside the centres are nested.
@@ -26,11 +40,11 @@ Read [Basic.lean](Extrema/Basic.lean) and [Tricyclic.lean](Extrema/Tricyclic.lea
 * [Second.lean](Extrema/Second.lean) proves that both rank-three constructions in §4 attain the bound. The common vertex of the bridges can be on a square from order 12 or on a separate matched pair from order 14.
 * [Odd.lean](Extrema/Odd.lean) proves the independent-triple criterion of §5 for every odd order, using [an augmentation lemma](Extrema/Augment.lean).
 
-**Scope limits.** The proof does not classify all even maximizers up to isomorphism, including uniqueness in the small cases. The minimum uses a structural predicate rather than a separate isomorphism theorem. The full variable-rank sharpness and classification claims in Theorem 2 and the independent tree appendix are outside this development. Lean checks the specified statements. Novelty and the match between the definitions and the intended research question still need independent review.
+**Scope limits.** The minimum is stated through a structural predicate. A separate isomorphism theorem for minimizers is outside this development. The full variable-rank sharpness and classification claims in Theorem 2 and the independent tree appendix are outside this development. Lean checks the specified statements. Novelty and the match between the definitions and the intended research question still need independent review.
 
 ## Reproduce
 
-Use the version in [lean-toolchain](lean-toolchain) and Git. The [manifest](lake-manifest.json) pins mathlib and its dependencies. The commands below run from the repository root. The first run downloads dependencies and the selected mathlib cache. Lake precompiles [SmallSearch.lean](SmallSearch.lean) with the toolchain's C compiler.
+Use the version in [lean-toolchain](lean-toolchain) and Git. The [manifest](lake-manifest.json) pins mathlib and its dependencies. The commands below run from the repository root. The first run downloads dependencies and the selected mathlib cache. Lake precompiles [SmallSearch.lean](SmallSearch.lean) and [TieSearch.lean](TieSearch.lean) with the toolchain's C compiler.
 
 ```sh
 cd lean
@@ -41,10 +55,10 @@ lake env lean -M 5000 Audit.lean
 
 [Audit.lean](Audit.lean) prints the main types and dependencies. It fails on an unexpected axiom, including `sorryAx`. The two allowances are explicit.
 
-* For the general results, all explicit witnesses, the soundness of the search and the order-six maximum, only `propext`, `Classical.choice` and `Quot.sound` are allowed.
-* For `tri_eight_max`, `tri_ten_max` and their combined corollary `tri_extrema`, the audit additionally permits `Lean.ofReduceBool` and `Lean.trustCompiler`. These come from precisely two uses of `native_decide` in [SixEight.lean](Extrema/SixEight.lean) and [TenCheck.lean](Extrema/TenCheck.lean).
+* For the general results, all explicit witnesses, the soundness of both searches, all large-order classification results and the classifications at orders 4 and 6, only `propext`, `Classical.choice` and `Quot.sound` are allowed.
+* At orders 8 and 10 the upper bounds and uniqueness proofs use `native_decide`. See [SixEight.lean](Extrema/SixEight.lean), [TenCheck.lean](Extrema/TenCheck.lean) and [TieChecks.lean](Extrema/TieChecks.lean). The audit permits `Lean.ofReduceBool` and `Lean.trustCompiler` in the corresponding results and their combined corollaries `tri_extrema`, `tri_even_classification` and `tri_even_best`.
 
-To build the general results without the two compiled checks, run `lake --wfail build Extrema.Tricyclic Extrema.Odd Extrema.Even Extrema.Second Extrema.Cover`. None of the Lean theorems use an output file or a numerical assertion from the JavaScript searches.
+To build the general results without the compiled finite checks, run `lake --wfail build Extrema.Distinct Extrema.Odd Extrema.Cover Extrema.TieProof`. None of the Lean theorems use an output file or a numerical assertion from the JavaScript searches.
 
 ## How the proofs differ from the note
 
@@ -55,6 +69,14 @@ To build the general results without the two compiled checks, run `lake --wfail 
 Take a largest nonempty $S$ with score at least $2(|S|-1)$. Singletons qualify. An outside pair with two edges to $S$ can be added immediately. Otherwise every outside pair has at most one edge to $S$. If $S$ is proper, take a minimum-weight crossing edge into a pair $B$. Its switch is valid because an opposite edge would give a second crossing into $B$.
 
 Let $D$ consist of the other outside pairs linked to both $B$ and $S$. [Reconstruction](Extrema/Inverse.lean) and [the one-edge condition](Extrema/Boundary.lean) give $r\le1+|D|$. Adding $B$ and $D$ increases the score by at least $1+w+|D|(2+w)\ge2(1+|D|)$. This contradicts maximality of $S$. Thus the full score is at least $2(t-1)$. Subtracting $t-1+k$ nonmatching edges gives the row bound. Summing over $P$ counts each obtainable switch result once.
+
+### Why equality forces the two constructions
+
+1. [Tight.lean](Extrema/Tight.lean) propagates any local surplus to the full row. At equality every nonempty $S$ therefore has score at most $2(|S|-1)$.
+2. [Fan.lean](Extrema/Fan.lean) and [Bridge.lean](Extrema/Bridge.lean) show that every positive-weight link has weight one and is the only edge across an even cut. Take a largest qualifying region separating its ends. A second link to the far endpoint would force weight zero. Two links to any other outside pair would enlarge the region. The preceding growth argument is strict when $D$ is nonempty, so every remaining crossing would have weight at least one and would also enlarge the region. The unique crossing cannot lie in any perfect matching by parity.
+3. [Hub.lean](Extrema/Hub.lean) proves that every maximal matching of size $t-1$ is a switch result. Two disjoint even-cut bridges would extend to a maximal matching, yet neither a perfect matching nor a single switch can contain both. A cut through one of these bridges then gives a common endpoint for all of them.
+4. [Square.lean](Extrema/Square.lean) and [Spare.lean](Extrema/Spare.lean) identify the six remaining nonmatching edges. Each has an opposite partner. Rotating a perfect matching on a square rules out two squares sharing a matched pair. The six edges themselves form a matching.
+5. [Pieces.lean](Extrema/Pieces.lean), [Layout.lean](Extrema/Layout.lean) and [Large.lean](Extrema/Large.lean) build the relabelling. Place the piece containing the common endpoint first, then the remaining squares, then the remaining single edges. The embedded model and $G$ have equal edge counts, so the embedding exhausts $G$.
 
 ### A finite proof without isomorphism pruning
 
@@ -68,12 +90,16 @@ For orders 6, 8 and 10 a graph without a perfect matching already has mean at mo
 
 [ScanProof.lean](Extrema/ScanProof.lean) establishes that the bit-mask search counts precisely the maximal matchings and their total size. It compares the mean by integer cross-multiplication. Attainment is checked separately in [Bases.lean](Extrema/Bases.lean) with the kernel and [a second verified enumeration](Extrema/Eval.lean).
 
+For uniqueness, [TieSearch.lean](TieSearch.lean) tries to label the canonical model whenever a candidate does not fall strictly below the target. An accepted certificate assigns distinct labels and maps every model edge to a candidate edge. [TieProof.lean](Extrema/TieProof.lean) uses equality of the edge counts to turn this into an isomorphism. If the heuristic fails to find such a witness the entire check fails. [SmallClass.lean](Extrema/SmallClass.lean) combines the certificates with the exhaustive coverage proof.
+
 ## 中文说明
 
 [总定理 `tri_extrema`](Extrema/Values.lean) 证明了三圈图在每个 $n\ge4$ 时的最小值和最大值，并证明两端都有图能取到。定义见 [Basic.lean](Extrema/Basic.lean) 和 [Tricyclic.lean](Extrema/Tricyclic.lean)。其中“极大”指无法再添加一条边，每种匹配在平均数里只算一次。
 
-复验时，在仓库根目录依次运行上方 [Reproduce](#reproduce) 中的命令。审计脚本会打印定理及其所用公理，并在出现意外公理时失败。8 阶和 10 阶的上界需要额外信任 Lean 编译器。6 阶上界、所有具体例子、一般公式、搜索覆盖性与计数正确性均只用三项标准公理。
+复验时，在仓库根目录依次运行上方 [Reproduce](#reproduce) 中的命令。审计脚本会打印定理及其所用公理，并在出现意外公理时失败。8 阶和 10 阶的上界与唯一性计算需要额外信任 Lean 编译器。4、6 阶及所有不小于 12 的偶数阶分类、搜索覆盖性和同构证书的正确性只用三项标准公理。
 
 形式化证明对文稿第 3.2 节采用了不同的加权计数论证。小阶搜索也独立于两个 JavaScript 程序。它先证明没有完美匹配的图必然达不到目标，再证明其余每张图都能由一棵含完美匹配的生成树补三条边得到。
 
-已验证最小值的结构条件、奇数阶最大值的判据、偶数阶的一项计数判据，以及文稿中两类大偶数阶取等构造。尚未形式化偶数阶取等图的完整同构分类、小阶最大值图的唯一性、定理 2 的全部推广及独立的树问题附录。形式化验证无法判定成果是否首创。
+[偶数阶完整分类定理](Extrema/Classification.lean)直接比较同阶的所有三圈图。允许给顶点重新编号后，4、6、8、10、12 阶各有一种最大值图，从 14 阶起每个偶数阶恰有两种。8 阶和 10 阶的搜索会为每个取等候选给出具体的编号对应，再逐条检查边。大偶数阶的证明从取等条件推出所有连接边共用一个顶点，并构造到标准图的同构。
+
+定理 2 关于一般圈秩的全部推广和独立的树问题附录仍未完整形式化。形式化验证无法判定成果是否首创。

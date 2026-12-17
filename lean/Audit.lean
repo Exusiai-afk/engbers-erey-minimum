@@ -3,7 +3,7 @@ import Extrema
 open Lean Extrema
 
 /- Fail the audit on unexpected axioms, including sorryAx. Allow compiled
-Boolean evaluation only in the two finite upper bounds and their corollary. -/
+Boolean evaluation only for orders eight and ten and theorems using those checks. -/
 set_option maxHeartbeats 0 in
 run_cmd do
   let standard := [`propext, `Classical.choice, `Quot.sound]
@@ -30,8 +30,24 @@ run_cmd do
     `Extrema.saturated_levels,
     `Extrema.tight_rows,
     `Extrema.square_hub,
-    `Extrema.edge_hub]
-  let compiled := [`Extrema.tri_eight_max, `Extrema.tri_ten_max, `Extrema.tri_extrema]
+    `Extrema.edge_hub,
+    `Extrema.CopyOf.mean_eq,
+    `Extrema.Small.certificate_copy,
+    `Extrema.Small.all_ties_sound,
+    `Extrema.four_iff,
+    `Extrema.six_iff,
+    `Extrema.Win.hub,
+    `Extrema.Frame.six_spare,
+    `Extrema.Frame.spare_mat,
+    `Extrema.Rooted.classify,
+    `Extrema.large_iff,
+    `Extrema.models_distinct,
+    `Extrema.exclusive_models]
+  let compiled := [`Extrema.tri_eight_max, `Extrema.tri_ten_max, `Extrema.tri_extrema,
+    `Extrema.eight_iff,
+    `Extrema.ten_iff,
+    `Extrema.tri_even_classification,
+    `Extrema.tri_even_best]
   for decl in kernel ++ compiled do
     let allowed := if compiled.contains decl then
         `Lean.ofReduceBool :: `Lean.trustCompiler :: standard
@@ -68,6 +84,27 @@ run_cmd do
 #print axioms Extrema.tri_ten_max
 #print axioms Extrema.tri_extrema
 
+#print axioms Extrema.CopyOf.mean_eq
+#print axioms Extrema.Small.certificate_copy
+#print axioms Extrema.Small.all_ties_sound
+#print axioms Extrema.four_iff
+#print axioms Extrema.six_iff
+#print axioms Extrema.Win.hub
+#print axioms Extrema.Frame.six_spare
+#print axioms Extrema.Frame.spare_mat
+#print axioms Extrema.Rooted.classify
+#print axioms Extrema.large_iff
+#print axioms Extrema.models_distinct
+#print axioms Extrema.exclusive_models
+#print axioms Extrema.eight_iff
+#print axioms Extrema.ten_iff
+#print axioms Extrema.tri_even_classification
+#print axioms Extrema.tri_even_best
+
+#check @tri_even_best
+#check @tri_even_classification
+#check @large_iff
+#check @models_distinct
 #check @tri_extrema
 #check @tri_odd_max
 #check @tri_even_max

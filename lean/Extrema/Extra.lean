@@ -14,22 +14,22 @@ theorem bitPair_mem {x y n : ℕ} (a : x < n) (b : y < n) (ne : x ≠ y) :
 
 /-- At each step U contains exactly the unprocessed edges of the given graph.
 The search need only follow the branch dictated by membership in U. -/
-theorem extra_sound (hs : Simple G) (inj : Set.InjOn f (verts G)) (pos : 0 < q)
+theorem extra_sound {accept : List ℕ → Bool} (inj : Set.InjOn f (verts G))
     (nd : l.Nodup) (eq : U ∪ l.toFinset = G) (dis : Disjoint U l.toFinset)
     (avail : ∀ e ∈ U, bits f e ∈ a)
-    (ok : checkExtra p q U.card a (l.map (bits f)) = true) :
-    mean G ≤ (p:ℚ)/q := by
+    (ok : extras accept U.card a (l.map (bits f)) = true) :
+    ∃ m : List (Finset V), m.Nodup ∧ m.toFinset = G ∧ accept (m.map (bits f)) = true := by
   induction a generalizing U l with
   | nil =>
     have u : U = ∅ := eq_empty_of_forall_notMem fun e he => by simpa using avail e he
     subst U
-    exact scan_sound hs inj nd (by simpa using eq) pos (by simpa [checkExtra] using ok)
+    exact ⟨l,nd,by simpa using eq,by simpa [extras] using ok⟩
   | cons z a ih =>
     by_cases non : U = ∅
     · subst U
-      exact scan_sound hs inj nd (by simpa using eq) pos (by simpa [checkExtra] using ok)
+      exact ⟨l,nd,by simpa using eq,by simpa [extras] using ok⟩
     obtain ⟨d,hd⟩ := Nat.exists_eq_succ_of_ne_zero (card_ne_zero.mpr (nonempty_iff_ne_empty.mpr non))
-    rw [hd,checkExtra,Bool.and_eq_true] at ok
+    rw [hd,extras,Bool.and_eq_true] at ok
     by_cases has : ∃ e ∈ U, bits f e = z
     · obtain ⟨e,he,rfl⟩ := has
       have sub : U ⊆ G := eq ▸ subset_union_left
@@ -51,17 +51,16 @@ theorem extra_sound (hs : Simple G) (inj : Set.InjOn f (verts G)) (pos : 0 < q)
       · exact fun e he => (List.mem_cons.mp (avail e he)).resolve_left fun h => has ⟨_,he,h⟩
       · rw [hd]; exact ok.2
 
-theorem tree_sound (h : Tri G (2*t)) (inj : Set.InjOn f (verts G))
+theorem tree_accept {accept : List ℕ → Bool} (h : Tri G (2*t)) (inj : Set.InjOn f (verts G))
     (bounds : ∀ x ∈ verts G, f x < 2*t)
     (nd : l.Nodup) (sub : l.toFinset ⊆ G) (size : l.length + 1 = 2*t)
-    (tree : l.map (bits f) ∈ trees t) (pos : 0 < q) (ok : check t p q = true) :
-    mean G ≤ (p:ℚ)/q := by
+    (tree : l.map (bits f) ∈ trees t) (ok : allPass t accept = true) :
+    ∃ m : List (Finset V), m.Nodup ∧ m.toFinset = G ∧ accept (m.map (bits f)) = true := by
   have pass := List.all_eq_true.mp ok _ tree
   have cnt : (G \ l.toFinset).card = 3 := by
     rw [card_sdiff_of_subset sub,h.edges,List.toFinset_card_of_nodup nd]
     omega
-  unfold checkTree at pass
-  refine extra_sound h.simple inj pos nd (sdiff_union_of_subset sub) sdiff_disjoint
+  refine extra_sound inj nd (sdiff_union_of_subset sub) sdiff_disjoint
     (a := (edges (2*t)).filter fun e => !(l.map (bits f)).contains e) ?_ (by rwa [cnt])
   intro e he
   obtain ⟨eg,no⟩ := mem_sdiff.mp he
@@ -77,5 +76,13 @@ theorem tree_sound (h : Tri G (2*t)) (inj : Set.InjOn f (verts G))
     obtain ⟨w,hw,eq⟩ := List.mem_map.mp m'
     have m := List.mem_toFinset.mpr hw
     exact no (bits_inj inj (subverts (sub m)) (subverts eg) eq ▸ m)
+
+theorem tree_sound (h : Tri G (2*t)) (inj : Set.InjOn f (verts G))
+    (bounds : ∀ x ∈ verts G, f x < 2*t)
+    (nd : l.Nodup) (sub : l.toFinset ⊆ G) (size : l.length + 1 = 2*t)
+    (tree : l.map (bits f) ∈ trees t) (pos : 0 < q) (ok : check t p q = true) :
+    mean G ≤ (p:ℚ)/q := by
+  obtain ⟨m,mn,eq,pass⟩ := tree_accept (accept:=test p q) h inj bounds nd sub size tree ok
+  exact scan_sound h.simple inj mn eq pos pass
 
 end Extrema.Small

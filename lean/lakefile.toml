@@ -13,4 +13,8 @@ name = "SmallSearch"
 precompileModules = true
 
 [[lean_lib]]
+name = "TieSearch"
+precompileModules = true
+
+[[lean_lib]]
 name = "Extrema"
